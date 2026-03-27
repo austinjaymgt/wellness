@@ -213,10 +213,10 @@ function ProgressPage({ habits, protein, waterLog, measurements, onBack }) {
         </button>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 18 }}>
+      <div className="dash-grid">
 
         {/* Habit Grids */}
-        <div className="card" style={{ gridColumn: "span 3" }}>
+        <div className="card span-3">
           <CardLabel>Habit Calendar · Last 28 Days</CardLabel>
           {HABITS.map(h => <HabitGrid key={h.id} habitId={h.id} habitLabel={h.label} icon={h.icon} />)}
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
@@ -228,7 +228,7 @@ function ProgressPage({ habits, protein, waterLog, measurements, onBack }) {
         </div>
 
         {/* Protein chart */}
-        <div className="card" style={{ gridColumn: "span 2" }}>
+        <div className="card span-2">
           <CardLabel>Protein · Last 14 Days</CardLabel>
           <BarChart data={proteinData} goal={PROTEIN_GOAL} color="#c9a87a" unit="g" label="" />
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16, fontSize: 13 }}>
@@ -246,7 +246,7 @@ function ProgressPage({ habits, protein, waterLog, measurements, onBack }) {
         </div>
 
         {/* Water chart */}
-        <div className="card" style={{ gridColumn: "span 1" }}>
+        <div className="card span-1">
           <CardLabel>Water · Last 14 Days</CardLabel>
           <BarChart data={waterData} goal={WATER_GOAL} color="#5ba4cf" unit="oz" label="" />
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16, fontSize: 13 }}>
@@ -264,7 +264,7 @@ function ProgressPage({ habits, protein, waterLog, measurements, onBack }) {
         </div>
 
         {/* Weight line chart */}
-        <div className="card" style={{ gridColumn: "span 2" }}>
+        <div className="card span-2">
           <CardLabel>Weight Over Time</CardLabel>
           <LineChart data={weightData} goal={WEIGHT_GOAL} color="#1a1a1a" label="" unit=" lbs" />
           {weightData.length >= 2 && (
@@ -278,7 +278,7 @@ function ProgressPage({ habits, protein, waterLog, measurements, onBack }) {
         </div>
 
         {/* Body fat line chart */}
-        <div className="card" style={{ gridColumn: "span 1" }}>
+        <div className="card span-1">
           <CardLabel>Body Fat Over Time</CardLabel>
           <LineChart data={bfData} goal={BF_GOAL} color="#c9a87a" label="" unit="%" />
           {bfData.length >= 2 && (
@@ -303,22 +303,36 @@ function ProgressPage({ habits, protein, waterLog, measurements, onBack }) {
 // ── GLOBAL CSS ─────────────────────────────────────────────
 const globalCSS = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  .card { background: #fff; border-radius: 18px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04); }
-  .btn-sm { border: none; cursor: pointer; border-radius: 8px; padding: 6px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.15s; }
-  .btn-sm:hover { opacity: 0.82; }
-  .hbtn { border: none; cursor: pointer; transition: transform 0.18s; }
-  .hbtn:hover { transform: scale(1.03); }
-  .food-chip { border: 1.5px solid #e8e4df; background: #fafaf9; border-radius: 20px; padding: 6px 13px; font-size: 12px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; color: #444; }
-  .food-chip:hover { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
-  .wrow { display: flex; align-items: flex-start; gap: 12px; padding: 10px 13px; border-radius: 12px; border: 1.5px solid transparent; transition: background 0.14s; }
-  .ninput { border: 1.5px solid #e8e4df; border-radius: 8px; padding: 8px 12px; font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; width: 100%; background: #fff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: #f7f5f2; overscroll-behavior: none; }
+
+  .card { background: #fff; border-radius: 18px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04); }
+  .btn-sm { border: none; cursor: pointer; border-radius: 8px; padding: 8px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.15s; min-height: 36px; }
+  .btn-sm:active { opacity: 0.7; }
+  .hbtn { border: none; cursor: pointer; }
+  .hbtn:active { opacity: 0.8; }
+  .food-chip { border: 1.5px solid #e8e4df; background: #fafaf9; border-radius: 20px; padding: 8px 14px; font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; color: #444; min-height: 38px; }
+  .food-chip:active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .wrow { display: flex; align-items: flex-start; gap: 12px; padding: 11px 13px; border-radius: 12px; border: 1.5px solid transparent; transition: background 0.14s; }
+  .ninput { border: 1.5px solid #e8e4df; border-radius: 8px; padding: 10px 12px; font-family: 'DM Sans', sans-serif; font-size: 16px; outline: none; width: 100%; background: #fff; }
   .ninput:focus { border-color: #b5a898; }
-  .edit-input { border: 1.5px solid #e8e4df; border-radius: 8px; padding: 7px 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; background: #fff; width: 100%; }
+  .edit-input { border: 1.5px solid #e8e4df; border-radius: 8px; padding: 10px; font-family: 'DM Sans', sans-serif; font-size: 16px; outline: none; background: #fff; width: 100%; }
   .edit-input:focus { border-color: #b5a898; }
-  .ex-tag { display: flex; align-items: center; justify-content: space-between; background: #f7f5f2; border-radius: 8px; padding: 5px 10px; font-size: 12px; color: #555; gap: 8px; }
-  .rm { background: none; border: none; cursor: pointer; color: #bbb; font-size: 14px; padding: 0; line-height: 1; }
-  .rm:hover { color: #888; }
+  .ex-tag { display: flex; align-items: center; justify-content: space-between; background: #f7f5f2; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #555; gap: 8px; }
+  .rm { background: none; border: none; cursor: pointer; color: #bbb; font-size: 20px; padding: 4px; line-height: 1; min-width: 32px; min-height: 32px; display: flex; align-items: center; justify-content: center; }
+
+  /* Mobile: single column */
+  .dash-grid { display: flex; flex-direction: column; gap: 14px; }
+
+  /* Tablet and up: 3-column grid */
+  @media (min-width: 700px) {
+    .dash-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card { padding: 24px; }
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 3; }
+    .span-1 { grid-column: span 1; }
+  }
 `;
 
 // ── MAIN DASHBOARD ─────────────────────────────────────────
@@ -438,10 +452,10 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div style={S.grid}>
+      <div className="dash-grid">
 
         {/* HABITS */}
-        <div className="card" style={{ gridColumn: "span 3" }}>
+        <div className="card span-3">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <CardLabel>Daily Habits</CardLabel>
             <div style={{ fontSize: 12, fontWeight: 600, color: "#888", background: "#f0ede9", borderRadius: 20, padding: "4px 12px", marginBottom: 16 }}>
@@ -466,7 +480,7 @@ export default function Dashboard() {
         </div>
 
         {/* PROTEIN */}
-        <div className="card" style={{ gridColumn: "span 2" }}>
+        <div className="card span-2">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <CardLabel>Protein · Goal: {PROTEIN_GOAL}g/day</CardLabel>
             <button className="btn-sm" onClick={resetProtein} style={{ background: "#f0ede9", color: "#888", marginBottom: 16 }}>Reset</button>
@@ -492,7 +506,7 @@ export default function Dashboard() {
         </div>
 
         {/* WATER */}
-        <div className="card" style={{ gridColumn: "span 1" }}>
+        <div className="card span-1">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <CardLabel>Water Intake</CardLabel>
             <button className="btn-sm" onClick={resetWater} style={{ background: "#f0ede9", color: "#888", marginBottom: 16, fontSize: 11, padding: "4px 10px" }}>Reset</button>
@@ -511,7 +525,7 @@ export default function Dashboard() {
         </div>
 
         {/* WORKOUT SCHEDULE */}
-        <div className="card" style={{ gridColumn: "span 2" }}>
+        <div className="card span-2">
           <CardLabel>Workout Schedule</CardLabel>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {workoutPlan.map((w, idx) => {
@@ -577,7 +591,7 @@ export default function Dashboard() {
         </div>
 
         {/* BODY MEASUREMENTS */}
-        <div className="card" style={{ gridColumn: "span 1" }}>
+        <div className="card span-1">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <CardLabel>Body Measurements</CardLabel>
             <button className="btn-sm" onClick={() => setShowMeasForm(f => !f)} style={{ background: showMeasForm ? "#1a1a1a" : "#f0ede9", color: showMeasForm ? "#fff" : "#1a1a1a", marginBottom: 16 }}>
@@ -638,10 +652,10 @@ function greetingTime() {
 }
 
 const S = {
-  page: { fontFamily: "'DM Sans', sans-serif", background: "#f7f5f2", minHeight: "100vh", padding: "32px 28px 24px", maxWidth: 980, margin: "0 auto" },
-  header: { display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 28 },
-  greeting: { fontFamily: "'DM Serif Display', serif", fontSize: 34, color: "#1a1a1a", lineHeight: 1.1 },
-  sub: { fontSize: 14, color: "#aaa", marginTop: 4 },
-  clock: { fontFamily: "'DM Serif Display', serif", fontSize: 28, color: "#888" },
+  page: { fontFamily: "'DM Sans', sans-serif", background: "#f7f5f2", minHeight: "100vh", padding: "24px 16px 40px", maxWidth: 980, margin: "0 auto" },
+  header: { display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 22 },
+  greeting: { fontFamily: "'DM Serif Display', serif", fontSize: 28, color: "#1a1a1a", lineHeight: 1.1 },
+  sub: { fontSize: 13, color: "#aaa", marginTop: 4 },
+  clock: { fontFamily: "'DM Serif Display', serif", fontSize: 22, color: "#888" },
   grid: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 18 },
 };
