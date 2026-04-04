@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 
 // ── CONSTANTS ───────────────────────────────────────────────
-const HABITS = [
+const DEFAULT_HABITS = [
   { id: "morning", label: "Morning Routine", icon: "🌅" },
   { id: "read", label: "Read a Book", icon: "📖" },
   { id: "creative", label: "Creative 15min", icon: "🎨" },
@@ -150,10 +150,12 @@ const pageStyle = {
 };
 
 // ── PAGE: TODAY ──────────────────────────────────────────────
-function TodayPage({ habits, setHabits, protein, setProtein, waterLog, setWaterLog, milesLog, setMilesLog, challengeStart }) {
+function TodayPage({ habits, setHabits, habitList, setHabitList, protein, setProtein, waterLog, setWaterLog, milesLog, setMilesLog, challengeStart }) {
   const [proteinInput, setProteinInput] = useState("");
   const [milesInput, setMilesInput] = useState("");
   const [time, setTime] = useState(new Date());
+  const [editingHabits, setEditingHabits] = useState(false);
+  const [newHabit, setNewHabit] = useState({ label: "", icon: "⭐" });
 
   useEffect(() => {
     const t = setInterval(() => setTime(new Date()), 1000);
@@ -170,7 +172,15 @@ function TodayPage({ habits, setHabits, protein, setProtein, waterLog, setWaterL
     }
     return n;
   };
-  const completedToday = HABITS.filter(h => todayHabits[h.id]).length;
+  const completedToday = habitList.filter(h => todayHabits[h.id]).length;
+  const addHabit = () => {
+    if (!newHabit.label.trim()) return;
+    const id = `habit-${Date.now()}`;
+    setHabitList(prev => [...prev, { ...newHabit, id }]);
+    setNewHabit({ label: "", icon: "⭐" });
+  };
+  const removeHabit = (id) => setHabitList(prev => prev.filter(h => h.id !== id));
+  const updateHabit = (id, field, val) => setHabitList(prev => prev.map(h => h.id === id ? { ...h, [field]: val } : h));
 
   const todayProtein = protein[todayKey()] || 0;
   const addProtein = (g) => setProtein(prev => ({ ...prev, [todayKey()]: (prev[todayKey()] || 0) + g }));
@@ -212,25 +222,49 @@ function TodayPage({ habits, setHabits, protein, setProtein, waterLog, setWaterL
         <div className="card span-3">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <CardLabel>Daily Habits</CardLabel>
-            <div style={{ fontSize: 12, fontWeight: 600, color: "#888", background: "#f0ede9", borderRadius: 20, padding: "4px 12px", marginBottom: 14 }}>
-              {completedToday}/{HABITS.length} today
+            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 14 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "#888", background: "#f0ede9", borderRadius: 20, padding: "4px 12px" }}>
+                {completedToday}/{habitList.length} today
+              </div>
+              <button className="btn-sm" onClick={() => setEditingHabits(e => !e)}
+                style={{ background: editingHabits ? "#1a1a1a" : "#f0ede9", color: editingHabits ? "#fff" : "#555", fontSize: 12, padding: "4px 12px" }}>
+                {editingHabits ? "Done" : "Edit"}
+              </button>
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
-            {HABITS.map(h => {
-              const done = !!todayHabits[h.id];
-              const streak = getStreak(h.id);
-              return (
-                <button key={h.id} className="hbtn" onClick={() => toggleHabit(h.id)}
-                  style={{ borderRadius: 14, padding: "16px 13px", textAlign: "left", display: "flex", flexDirection: "column", width: "100%", minHeight: 110, background: done ? "#1a1a1a" : "#f7f5f2", color: done ? "#fff" : "#1a1a1a" }}>
-                  <div style={{ fontSize: 26, marginBottom: 7 }}>{h.icon}</div>
-                  <div style={{ fontWeight: 500, fontSize: 13, marginBottom: 3 }}>{h.label}</div>
-                  <div style={{ fontSize: 11, opacity: 0.55 }}>{streak > 0 ? `🔥 ${streak} day streak` : "Start today"}</div>
-                  <div style={{ marginTop: 8, width: 20, height: 20, borderRadius: "50%", border: `2px solid ${done ? "rgba(255,255,255,0.3)" : "#d4cdc7"}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, marginLeft: "auto", color: done ? "#fff" : "transparent" }}>✓</div>
-                </button>
-              );
-            })}
-          </div>
+
+          {editingHabits ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {habitList.map(h => (
+                <div key={h.id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <input className="edit-input" value={h.icon} onChange={e => updateHabit(h.id, "icon", e.target.value)} style={{ width: 56, textAlign: "center" }} />
+                  <input className="edit-input" value={h.label} onChange={e => updateHabit(h.id, "label", e.target.value)} style={{ flex: 1 }} />
+                  <button className="rm" onClick={() => removeHabit(h.id)}>×</button>
+                </div>
+              ))}
+              <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+                <input className="edit-input" placeholder="✨" value={newHabit.icon} onChange={e => setNewHabit(p => ({ ...p, icon: e.target.value }))} style={{ width: 56, textAlign: "center" }} />
+                <input className="edit-input" placeholder="New habit..." value={newHabit.label} onChange={e => setNewHabit(p => ({ ...p, label: e.target.value }))} onKeyDown={e => e.key === "Enter" && addHabit()} style={{ flex: 1 }} />
+                <button className="btn-sm" onClick={addHabit} style={{ background: "#1a1a1a", color: "#fff", padding: "8px 14px" }}>+ Add</button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+              {habitList.map(h => {
+                const done = !!todayHabits[h.id];
+                const streak = getStreak(h.id);
+                return (
+                  <button key={h.id} className="hbtn" onClick={() => toggleHabit(h.id)}
+                    style={{ borderRadius: 14, padding: "16px 13px", textAlign: "left", display: "flex", flexDirection: "column", width: "100%", minHeight: 110, background: done ? "#1a1a1a" : "#f7f5f2", color: done ? "#fff" : "#1a1a1a" }}>
+                    <div style={{ fontSize: 26, marginBottom: 7 }}>{h.icon}</div>
+                    <div style={{ fontWeight: 500, fontSize: 13, marginBottom: 3 }}>{h.label}</div>
+                    <div style={{ fontSize: 11, opacity: 0.55 }}>{streak > 0 ? `🔥 ${streak} day streak` : "Start today"}</div>
+                    <div style={{ marginTop: 8, width: 20, height: 20, borderRadius: "50%", border: `2px solid ${done ? "rgba(255,255,255,0.3)" : "#d4cdc7"}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, marginLeft: "auto", color: done ? "#fff" : "transparent" }}>✓</div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* 30 IN 30 CHALLENGE SUMMARY */}
@@ -327,13 +361,11 @@ function TodayPage({ habits, setHabits, protein, setProtein, waterLog, setWaterL
 }
 
 // ── PAGE: FITNESS ────────────────────────────────────────────
-function FitnessPage({ workoutPlan, setWorkoutPlan, workoutDone, setWorkoutDone, measurements, setMeasurements }) {
+function FitnessPage({ workoutPlan, setWorkoutPlan, workoutDone, setWorkoutDone }) {
   const [expandedDays, setExpandedDays] = useState({});
   const [editingDay, setEditingDay] = useState(null);
   const [editDraft, setEditDraft] = useState({ label: "", exercises: [] });
   const [newExercise, setNewExercise] = useState("");
-  const [measInput, setMeasInput] = useState({ weight: "", bf: "" });
-  const [showMeasForm, setShowMeasForm] = useState(false);
 
   const toggleWorkoutDone = (idx) => setWorkoutDone(prev => ({ ...prev, [idx]: !prev[idx] }));
   const toggleExpand = (idx) => setExpandedDays(prev => ({ ...prev, [idx]: !prev[idx] }));
@@ -342,27 +374,61 @@ function FitnessPage({ workoutPlan, setWorkoutPlan, workoutDone, setWorkoutDone,
   const addExercise = () => { if (!newExercise.trim()) return; setEditDraft(p => ({ ...p, exercises: [...p.exercises, newExercise.trim()] })); setNewExercise(""); };
   const removeExercise = (i) => setEditDraft(p => ({ ...p, exercises: p.exercises.filter((_, j) => j !== i) }));
 
-  const latestMeas = measurements.length > 0 ? measurements[measurements.length - 1] : null;
-  const addMeasurement = () => {
-    const w = parseFloat(measInput.weight), b = parseFloat(measInput.bf);
-    if (!w && !b) return;
-    setMeasurements(prev => [...prev, { date: todayKey(), weight: w || null, bf: b || null }]);
-    setMeasInput({ weight: "", bf: "" }); setShowMeasForm(false);
-  };
-  const weightPct = latestMeas?.weight ? Math.round((latestMeas.weight / WEIGHT_GOAL) * 100) : 0;
-  const bfPct = latestMeas?.bf ? Math.round((latestMeas.bf / BF_GOAL) * 100) : 0;
+  const todayIdx = todayDayIdx();
+  const todayWorkout = workoutPlan[todayIdx];
+  const todayDone = !!workoutDone[todayIdx];
 
   return (
     <div style={pageStyle}>
       <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 28, color: "#1a1a1a", marginBottom: 22 }}>Fitness</div>
       <div className="dash-grid">
 
-        {/* WORKOUT */}
-        <div className="card span-2">
-          <CardLabel>Workout Schedule</CardLabel>
+        {/* TODAY'S WORKOUT SNAPSHOT */}
+        <div className="card span-3" style={{ background: todayDone ? "#1a1a1a" : "#fff" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <CardLabel>Today's Workout</CardLabel>
+              <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 24, color: todayDone ? "#fff" : "#1a1a1a", marginBottom: 6 }}>
+                {todayWorkout.label}
+              </div>
+              <div style={{ fontSize: 12, color: todayDone ? "rgba(255,255,255,0.5)" : "#aaa", marginBottom: todayWorkout.exercises.length > 0 ? 16 : 0 }}>
+                {todayWorkout.exercises.length === 0 ? "Rest day — recover well 🧘" : `${todayWorkout.exercises.length} exercises`}
+              </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
+              <div onClick={() => toggleWorkoutDone(todayIdx)} style={{
+                width: 44, height: 44, borderRadius: "50%", cursor: "pointer",
+                border: `2.5px solid ${todayDone ? "rgba(255,255,255,0.4)" : "#ddd"}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 18, color: todayDone ? "#fff" : "transparent",
+                background: todayDone ? "rgba(255,255,255,0.1)" : "transparent",
+                transition: "all 0.2s",
+              }}>✓</div>
+              {todayDone && <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", fontWeight: 600 }}>DONE</div>}
+            </div>
+          </div>
+          {todayWorkout.exercises.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {todayWorkout.exercises.map((ex, i) => (
+                <div key={i} style={{
+                  background: todayDone ? "rgba(255,255,255,0.1)" : "#f7f5f2",
+                  borderRadius: 20, padding: "6px 14px", fontSize: 13,
+                  color: todayDone ? "rgba(255,255,255,0.7)" : "#555",
+                  fontWeight: 500,
+                }}>
+                  {ex}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* FULL WEEK SCHEDULE */}
+        <div className="card span-3">
+          <CardLabel>Weekly Schedule</CardLabel>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {workoutPlan.map((w, idx) => {
-              const isToday = idx === todayDayIdx();
+              const isToday = idx === todayIdx;
               const done = !!workoutDone[idx];
               const expanded = !!expandedDays[idx];
               const isEditing = editingDay === idx;
@@ -423,152 +489,167 @@ function FitnessPage({ workoutPlan, setWorkoutPlan, workoutDone, setWorkoutDone,
           </div>
         </div>
 
-        {/* BODY MEASUREMENTS */}
-        <div className="card span-1">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <CardLabel>Body Measurements</CardLabel>
-            <button className="btn-sm" onClick={() => setShowMeasForm(f => !f)} style={{ background: showMeasForm ? "#1a1a1a" : "#f0ede9", color: showMeasForm ? "#fff" : "#1a1a1a", marginBottom: 14 }}>
-              {showMeasForm ? "Cancel" : "+ Log"}
-            </button>
-          </div>
-          {showMeasForm && (
-            <div style={{ marginBottom: 16, padding: 14, background: "#f9f7f5", borderRadius: 12, display: "flex", flexDirection: "column", gap: 10 }}>
-              <div><div style={{ fontSize: 12, color: "#888", marginBottom: 5 }}>Weight (lbs)</div><input className="ninput" type="number" placeholder="e.g. 215" value={measInput.weight} onChange={e => setMeasInput(p => ({ ...p, weight: e.target.value }))} /></div>
-              <div><div style={{ fontSize: 12, color: "#888", marginBottom: 5 }}>Body Fat (%)</div><input className="ninput" type="number" placeholder="e.g. 38" value={measInput.bf} onChange={e => setMeasInput(p => ({ ...p, bf: e.target.value }))} /></div>
-              <button className="btn-sm" onClick={addMeasurement} style={{ background: "#1a1a1a", color: "#fff", padding: "10px", width: "100%", borderRadius: 10 }}>Save Entry</button>
-            </div>
-          )}
-          <div style={{ marginBottom: 18 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
-              <span style={{ fontWeight: 500, color: "#555" }}>⚖️ Weight</span>
-              <span style={{ fontWeight: 600, color: "#1a1a1a" }}>{latestMeas?.weight ? `${latestMeas.weight} lbs` : "—"}<span style={{ color: "#ccc", fontWeight: 400 }}> / {WEIGHT_GOAL}</span></span>
-            </div>
-            <ProgressBar pct={weightPct} color={latestMeas?.weight <= WEIGHT_GOAL ? "#4caf82" : "#1a1a1a"} />
-            <div style={{ fontSize: 11, color: "#aaa", marginTop: 4 }}>{latestMeas?.weight ? latestMeas.weight <= WEIGHT_GOAL ? "🎯 Goal reached!" : `${(latestMeas.weight - WEIGHT_GOAL).toFixed(1)} lbs above goal` : "Log your first entry"}</div>
-          </div>
-          <div style={{ marginBottom: 18 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
-              <span style={{ fontWeight: 500, color: "#555" }}>📊 Body Fat</span>
-              <span style={{ fontWeight: 600, color: "#1a1a1a" }}>{latestMeas?.bf ? `${latestMeas.bf}%` : "—"}<span style={{ color: "#ccc", fontWeight: 400 }}> / {BF_GOAL}%</span></span>
-            </div>
-            <ProgressBar pct={bfPct} color={latestMeas?.bf <= BF_GOAL ? "#4caf82" : "#1a1a1a"} />
-            <div style={{ fontSize: 11, color: "#aaa", marginTop: 4 }}>{latestMeas?.bf ? latestMeas.bf <= BF_GOAL ? "🎯 Goal reached!" : `${(latestMeas.bf - BF_GOAL).toFixed(1)}% above goal` : "Log your first entry"}</div>
-          </div>
-          {measurements.length > 1 && (
-            <div style={{ borderTop: "1px solid #f0ede9", paddingTop: 12 }}>
-              <div style={{ fontSize: 11, color: "#b5a898", fontWeight: 600, letterSpacing: "0.07em", textTransform: "uppercase", marginBottom: 8 }}>History</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                {[...measurements].reverse().slice(0, 5).map((m, i) => (
-                  <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#888" }}>
-                    <span>{m.date}</span><span>{m.weight ? `${m.weight} lbs` : "—"} · {m.bf ? `${m.bf}%` : "—"}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
       </div>
     </div>
   );
 }
 
 // ── PAGE: BEAUTY ─────────────────────────────────────────────
-function BeautyPage({ beautyLog, setBeautyLog, beautyRoutines, setBeautyRoutines }) {
+function BeautyPage({ beautyLog, setBeautyLog, beautyRoutines, setBeautyRoutines, providers, setProviders }) {
   const [showAdd, setShowAdd] = useState(false);
-  const [newRoutine, setNewRoutine] = useState({ label: "", icon: "💄", category: "Beauty", freqDays: 7 });
+  const [showAddProvider, setShowAddProvider] = useState(false);
+  const [editingDateId, setEditingDateId] = useState(null);
+  const [newRoutine, setNewRoutine] = useState({ label: "", icon: "💄", category: "Hair", freqDays: 7 });
+  const [newProvider, setNewProvider] = useState({ name: "", service: "", phone: "", next: "" });
 
   const logRoutine = (id) => {
     setBeautyLog(prev => ({ ...prev, [id]: todayKey() }));
+    if (editingDateId === id) setEditingDateId(null);
   };
+  const setLastDone = (id, date) => setBeautyLog(prev => ({ ...prev, [id]: date }));
 
-  const getDaysAgo = (dateStr) => {
-    if (!dateStr) return null;
-    return daysBetween(dateStr, todayKey());
+  const getDaysAgo = (dateStr) => dateStr ? daysBetween(dateStr, todayKey()) : null;
+
+  const getNextDue = (routine) => {
+    const last = beautyLog[routine.id];
+    if (!last) return null;
+    const d = new Date(last);
+    d.setDate(d.getDate() + routine.freqDays);
+    return d.toISOString().split("T")[0];
   };
 
   const getStatus = (routine) => {
     const last = beautyLog[routine.id];
-    if (!last) return { label: "Never done", color: "#d4614e", urgent: true };
+    if (!last) return { label: "Never done", badge: "OVERDUE", color: "#d4614e", bg: "#fdf0ee", urgent: true };
     const ago = getDaysAgo(last);
-    if (ago === 0) return { label: "Done today ✓", color: "#4caf82", urgent: false };
-    const pct = ago / routine.freqDays;
-    if (pct >= 1) return { label: `${ago}d ago — due!`, color: "#d4614e", urgent: true };
-    if (pct >= 0.75) return { label: `${ago}d ago — soon`, color: "#e8a84a", urgent: false };
-    return { label: `${ago}d ago`, color: "#aaa", urgent: false };
+    const next = getNextDue(routine);
+    const daysUntil = next ? daysBetween(todayKey(), next) : 0;
+    if (ago === 0) return { label: "Done today", badge: "DONE", color: "#4caf82", bg: "#edf7f1", urgent: false };
+    if (daysUntil < 0) return { label: `${Math.abs(daysUntil)}d overdue`, badge: "OVERDUE", color: "#d4614e", bg: "#fdf0ee", urgent: true };
+    if (daysUntil === 0) return { label: "Due today", badge: "TODAY", color: "#e8a84a", bg: "#fef7e8", urgent: true };
+    if (daysUntil <= 3) return { label: `Due in ${daysUntil}d`, badge: "SOON", color: "#e8a84a", bg: "#fef7e8", urgent: false };
+    return { label: `Due in ${daysUntil}d`, badge: null, color: "#4caf82", bg: "#edf7f1", urgent: false };
   };
 
   const addRoutine = () => {
     if (!newRoutine.label.trim()) return;
-    const id = `custom-${Date.now()}`;
-    setBeautyRoutines(prev => [...prev, { ...newRoutine, id }]);
-    setNewRoutine({ label: "", icon: "💄", category: "Beauty", freqDays: 7 });
+    setBeautyRoutines(prev => [...prev, { ...newRoutine, id: `custom-${Date.now()}` }]);
+    setNewRoutine({ label: "", icon: "💄", category: "Hair", freqDays: 7 });
     setShowAdd(false);
   };
-
   const removeRoutine = (id) => setBeautyRoutines(prev => prev.filter(r => r.id !== id));
+
+  const addProvider = () => {
+    if (!newProvider.name.trim()) return;
+    setProviders(prev => [...prev, { ...newProvider, id: `prov-${Date.now()}` }]);
+    setNewProvider({ name: "", service: "", phone: "", next: "" });
+    setShowAddProvider(false);
+  };
+  const removeProvider = (id) => setProviders(prev => prev.filter(p => p.id !== id));
+
+  const formatDate = (d) => {
+    if (!d) return "—";
+    const date = new Date(d + "T00:00:00");
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  };
+
+  const daysUntilNext = (next) => {
+    if (!next) return null;
+    return daysBetween(todayKey(), next);
+  };
 
   const categories = [...new Set(beautyRoutines.map(r => r.category))];
 
   return (
     <div style={pageStyle}>
+      {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
         <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 28, color: "#1a1a1a" }}>Beauty & Wellness</div>
-        <button className="btn-sm" onClick={() => setShowAdd(f => !f)}
+        <button className="btn-sm" onClick={() => { setShowAdd(f => !f); setShowAddProvider(false); }}
           style={{ background: showAdd ? "#1a1a1a" : "#f0ede9", color: showAdd ? "#fff" : "#555" }}>
-          {showAdd ? "Cancel" : "+ Add"}
+          {showAdd ? "Cancel" : "+ Routine"}
         </button>
       </div>
 
+      {/* Add routine form */}
       {showAdd && (
         <div className="card" style={{ marginBottom: 16 }}>
           <CardLabel>New Routine</CardLabel>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", gap: 8 }}>
-              <input className="ninput" placeholder="Icon (emoji)" value={newRoutine.icon}
-                onChange={e => setNewRoutine(p => ({ ...p, icon: e.target.value }))} style={{ width: 70 }} />
-              <input className="ninput" placeholder="Name (e.g. Hair Mask)" value={newRoutine.label}
+              <input className="ninput" placeholder="✨" value={newRoutine.icon}
+                onChange={e => setNewRoutine(p => ({ ...p, icon: e.target.value }))} style={{ width: 60, textAlign: "center" }} />
+              <input className="ninput" placeholder="Routine name" value={newRoutine.label}
                 onChange={e => setNewRoutine(p => ({ ...p, label: e.target.value }))} style={{ flex: 1 }} />
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <select className="ninput" value={newRoutine.category} onChange={e => setNewRoutine(p => ({ ...p, category: e.target.value }))} style={{ flex: 1 }}>
                 {["Hair", "Nails", "Skin", "Body", "Wellness", "Other"].map(c => <option key={c}>{c}</option>)}
               </select>
-              <div style={{ flex: 1 }}>
-                <input className="ninput" type="number" placeholder="Every X days" value={newRoutine.freqDays}
-                  onChange={e => setNewRoutine(p => ({ ...p, freqDays: Number(e.target.value) }))} />
-              </div>
+              <input className="ninput" type="number" placeholder="Every X days" value={newRoutine.freqDays}
+                onChange={e => setNewRoutine(p => ({ ...p, freqDays: Number(e.target.value) }))} style={{ flex: 1 }} />
             </div>
             <button className="btn-sm" onClick={addRoutine} style={{ background: "#1a1a1a", color: "#fff", padding: "10px" }}>Add Routine</button>
           </div>
         </div>
       )}
 
+      {/* Routines by category */}
       {categories.map(cat => (
-        <div key={cat} style={{ marginBottom: 22 }}>
+        <div key={cat} style={{ marginBottom: 24 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: "#b5a898", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>{cat}</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {beautyRoutines.filter(r => r.category === cat).map(r => {
               const status = getStatus(r);
               const last = beautyLog[r.id];
-              const ago = getDaysAgo(last);
-              const barPct = last ? Math.min(100, Math.round((ago / r.freqDays) * 100)) : 100;
+              const next = getNextDue(r);
+              const isEditingDate = editingDateId === r.id;
 
               return (
-                <div key={r.id} className="beauty-card">
-                  <div style={{ fontSize: 28, flexShrink: 0 }}>{r.icon}</div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                      <span style={{ fontWeight: 600, fontSize: 14, color: "#1a1a1a" }}>{r.label}</span>
-                      <span style={{ fontSize: 11, color: status.color, fontWeight: 600 }}>{status.label}</span>
+                <div key={r.id} style={{ background: "#fff", borderRadius: 16, padding: "14px 16px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)", border: status.urgent ? `1.5px solid ${status.color}22` : "1.5px solid transparent" }}>
+                  {/* Top row */}
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
+                    <div style={{ fontSize: 26, flexShrink: 0 }}>{r.icon}</div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
+                        <span style={{ fontWeight: 600, fontSize: 14, color: "#1a1a1a" }}>{r.label}</span>
+                        {status.badge && (
+                          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", background: status.bg, color: status.color, borderRadius: 20, padding: "2px 8px" }}>
+                            {status.badge}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 12, color: "#aaa" }}>Every {r.freqDays} day{r.freqDays > 1 ? "s" : ""}</div>
                     </div>
-                    <ProgressBar pct={barPct} color={status.urgent ? "#d4614e" : barPct >= 75 ? "#e8a84a" : "#4caf82"} />
-                    <div style={{ fontSize: 11, color: "#aaa", marginTop: 3 }}>Every {r.freqDays} day{r.freqDays > 1 ? "s" : ""}</div>
+                    <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                      <button className="btn-sm" onClick={() => logRoutine(r.id)}
+                        style={{ background: "#edf7f1", color: "#2d7a56", fontSize: 12, padding: "6px 10px" }}>✓ Done</button>
+                      <button className="rm" onClick={() => removeRoutine(r.id)}>×</button>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6, flexShrink: 0 }}>
-                    <button className="btn-sm" onClick={() => logRoutine(r.id)}
-                      style={{ background: "#edf7f1", color: "#2d7a56", fontSize: 12, padding: "6px 10px" }}>✓ Done</button>
-                    <button className="rm" onClick={() => removeRoutine(r.id)} style={{ fontSize: 14, color: "#ddd" }}>×</button>
+
+                  {/* Date row */}
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", background: "#f9f7f5", borderRadius: 10, padding: "8px 12px" }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 10, fontWeight: 600, color: "#b5a898", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 2 }}>Last Done</div>
+                      {isEditingDate ? (
+                        <input type="date" className="ninput" style={{ padding: "4px 8px", fontSize: 13, background: "#fff" }}
+                          value={last || ""}
+                          onChange={e => setLastDone(r.id, e.target.value)}
+                          onBlur={() => setEditingDateId(null)} autoFocus />
+                      ) : (
+                        <div style={{ fontSize: 13, fontWeight: 500, color: "#555" }}>{last ? formatDate(last) : "Not logged"}</div>
+                      )}
+                    </div>
+                    <div style={{ width: 1, height: 32, background: "#eee" }} />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 10, fontWeight: 600, color: "#b5a898", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 2 }}>Next Due</div>
+                      <div style={{ fontSize: 13, fontWeight: 500, color: status.color }}>{next ? formatDate(next) : "—"}</div>
+                    </div>
+                    <button className="btn-sm" onClick={() => setEditingDateId(isEditingDate ? null : r.id)}
+                      style={{ background: isEditingDate ? "#1a1a1a" : "#f0ede9", color: isEditingDate ? "#fff" : "#888", fontSize: 11, padding: "5px 10px", flexShrink: 0 }}>
+                      {isEditingDate ? "Done" : "Edit"}
+                    </button>
                   </div>
                 </div>
               );
@@ -576,6 +657,74 @@ function BeautyPage({ beautyLog, setBeautyLog, beautyRoutines, setBeautyRoutines
           </div>
         </div>
       ))}
+
+      {/* Providers */}
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#b5a898", letterSpacing: "0.08em", textTransform: "uppercase" }}>My Providers</div>
+          <button className="btn-sm" onClick={() => { setShowAddProvider(f => !f); setShowAdd(false); }}
+            style={{ background: showAddProvider ? "#1a1a1a" : "#f0ede9", color: showAddProvider ? "#fff" : "#555", fontSize: 11, padding: "4px 12px" }}>
+            {showAddProvider ? "Cancel" : "+ Provider"}
+          </button>
+        </div>
+
+        {showAddProvider && (
+          <div className="card" style={{ marginBottom: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input className="ninput" placeholder="Name" value={newProvider.name} onChange={e => setNewProvider(p => ({ ...p, name: e.target.value }))} style={{ flex: 1 }} />
+                <input className="ninput" placeholder="Service (e.g. Nails)" value={newProvider.service} onChange={e => setNewProvider(p => ({ ...p, service: e.target.value }))} style={{ flex: 1 }} />
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input className="ninput" placeholder="Phone" type="tel" value={newProvider.phone} onChange={e => setNewProvider(p => ({ ...p, phone: e.target.value }))} style={{ flex: 1 }} />
+                <input className="ninput" placeholder="Next appt" type="date" value={newProvider.next} onChange={e => setNewProvider(p => ({ ...p, next: e.target.value }))} style={{ flex: 1 }} />
+              </div>
+              <button className="btn-sm" onClick={addProvider} style={{ background: "#1a1a1a", color: "#fff", padding: "10px" }}>Add Provider</button>
+            </div>
+          </div>
+        )}
+
+        {providers.length === 0 && !showAddProvider && (
+          <div style={{ textAlign: "center", padding: "24px", color: "#ccc", fontSize: 13, background: "#fff", borderRadius: 16 }}>
+            Tap + Provider to add your go-to people
+          </div>
+        )}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {providers.map(p => {
+            const daysUntil = p.next ? daysUntilNext(p.next) : null;
+            const apptSoon = daysUntil !== null && daysUntil <= 7 && daysUntil >= 0;
+            return (
+              <div key={p.id} style={{ background: "#fff", borderRadius: 16, padding: "14px 16px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)", display: "flex", gap: 12, alignItems: "flex-start" }}>
+                <div style={{ width: 42, height: 42, borderRadius: "50%", background: "#f0ede9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>
+                  {p.service?.[0] || "💼"}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 14, color: "#1a1a1a" }}>{p.name}</div>
+                      <div style={{ fontSize: 12, color: "#888", marginTop: 1 }}>{p.service}</div>
+                    </div>
+                    <button className="rm" onClick={() => removeProvider(p.id)}>×</button>
+                  </div>
+                  <div style={{ display: "flex", gap: 10, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    {p.phone && (
+                      <a href={`tel:${p.phone}`} style={{ display: "flex", alignItems: "center", gap: 4, background: "#f0ede9", borderRadius: 20, padding: "5px 12px", fontSize: 12, color: "#555", textDecoration: "none", fontWeight: 500 }}>
+                        📞 {p.phone}
+                      </a>
+                    )}
+                    {p.next && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 4, background: apptSoon ? "#fef7e8" : "#f0ede9", borderRadius: 20, padding: "5px 12px", fontSize: 12, color: apptSoon ? "#e8a84a" : "#555", fontWeight: apptSoon ? 600 : 400 }}>
+                        📅 {formatDate(p.next)}{daysUntil !== null ? ` · ${daysUntil === 0 ? "today!" : daysUntil < 0 ? `${Math.abs(daysUntil)}d ago` : `in ${daysUntil}d`}` : ""}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
@@ -584,6 +733,8 @@ function BeautyPage({ beautyLog, setBeautyLog, beautyRoutines, setBeautyRoutines
 function ProgramsPage({ programs, setPrograms }) {
   const [showAdd, setShowAdd] = useState(false);
   const [newProg, setNewProg] = useState({ name: "", category: "Fitness", status: "interested", notes: "", startDate: "" });
+  const [editingId, setEditingId] = useState(null);
+  const [editDraft, setEditDraft] = useState({});
 
   const addProgram = () => {
     if (!newProg.name.trim()) return;
@@ -594,6 +745,12 @@ function ProgramsPage({ programs, setPrograms }) {
 
   const updateStatus = (id, status) => setPrograms(prev => prev.map(p => p.id === id ? { ...p, status } : p));
   const removeProgram = (id) => setPrograms(prev => prev.filter(p => p.id !== id));
+
+  const startEdit = (p) => { setEditDraft({ ...p }); setEditingId(p.id); setShowAdd(false); };
+  const saveEdit = () => {
+    setPrograms(prev => prev.map(p => p.id === editingId ? { ...editDraft } : p));
+    setEditingId(null);
+  };
 
   const statusGroups = [
     { key: "active", label: "Active Now", color: "#4caf82", bg: "#edf7f1" },
@@ -607,7 +764,7 @@ function ProgramsPage({ programs, setPrograms }) {
     <div style={pageStyle}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
         <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 28, color: "#1a1a1a" }}>Programs</div>
-        <button className="btn-sm" onClick={() => setShowAdd(f => !f)}
+        <button className="btn-sm" onClick={() => { setShowAdd(f => !f); setEditingId(null); }}
           style={{ background: showAdd ? "#1a1a1a" : "#f0ede9", color: showAdd ? "#fff" : "#555" }}>
           {showAdd ? "Cancel" : "+ Add"}
         </button>
@@ -644,29 +801,62 @@ function ProgramsPage({ programs, setPrograms }) {
               {group.label} · {items.length}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {items.map(p => (
-                <div key={p.id} className="prog-card">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 15, color: "#1a1a1a", marginBottom: 3 }}>{p.name}</div>
-                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                        <span style={{ fontSize: 11, background: group.bg, color: group.color, borderRadius: 20, padding: "2px 10px", fontWeight: 600 }}>{p.category}</span>
-                        {p.startDate && <span style={{ fontSize: 11, color: "#aaa" }}>Started {p.startDate}</span>}
+              {items.map(p => {
+                const isEditing = editingId === p.id;
+                return (
+                  <div key={p.id} className="prog-card">
+                    {isEditing ? (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: "#b5a898", letterSpacing: "0.07em", marginBottom: 2 }}>EDITING</div>
+                        <input className="edit-input" placeholder="Program name" value={editDraft.name}
+                          onChange={e => setEditDraft(d => ({ ...d, name: e.target.value }))} />
+                        <div style={{ display: "flex", gap: 8 }}>
+                          <select className="ninput" value={editDraft.category} onChange={e => setEditDraft(d => ({ ...d, category: e.target.value }))} style={{ flex: 1 }}>
+                            {PROGRAM_CATEGORIES.map(c => <option key={c}>{c}</option>)}
+                          </select>
+                          <select className="ninput" value={editDraft.status} onChange={e => setEditDraft(d => ({ ...d, status: e.target.value }))} style={{ flex: 1 }}>
+                            <option value="interested">Want to Try</option>
+                            <option value="active">Active Now</option>
+                            <option value="done">Completed</option>
+                          </select>
+                        </div>
+                        <input className="ninput" type="date" value={editDraft.startDate || ""} onChange={e => setEditDraft(d => ({ ...d, startDate: e.target.value }))} />
+                        <input className="ninput" placeholder="Notes" value={editDraft.notes || ""} onChange={e => setEditDraft(d => ({ ...d, notes: e.target.value }))} />
+                        <div style={{ display: "flex", gap: 8 }}>
+                          <button className="btn-sm" onClick={saveEdit} style={{ background: "#1a1a1a", color: "#fff", flex: 1, padding: "8px" }}>Save</button>
+                          <button className="btn-sm" onClick={() => setEditingId(null)} style={{ background: "#f0ede9", color: "#888" }}>Cancel</button>
+                        </div>
                       </div>
-                    </div>
-                    <button className="rm" onClick={() => removeProgram(p.id)}>×</button>
+                    ) : (
+                      <>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: 15, color: "#1a1a1a", marginBottom: 3 }}>{p.name}</div>
+                            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                              <span style={{ fontSize: 11, background: group.bg, color: group.color, borderRadius: 20, padding: "2px 10px", fontWeight: 600 }}>{p.category}</span>
+                              {p.startDate && <span style={{ fontSize: 11, color: "#aaa" }}>Started {p.startDate}</span>}
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", gap: 6 }}>
+                            <button className="btn-sm" onClick={() => startEdit(p)}
+                              style={{ background: "#f0ede9", color: "#666", fontSize: 11, padding: "4px 10px" }}>Edit</button>
+                            <button className="rm" onClick={() => removeProgram(p.id)}>×</button>
+                          </div>
+                        </div>
+                        {p.notes && <div style={{ fontSize: 12, color: "#888", marginBottom: 10, lineHeight: 1.5 }}>{p.notes}</div>}
+                        <div style={{ display: "flex", gap: 6 }}>
+                          {statusGroups.filter(g => g.key !== group.key).map(g => (
+                            <button key={g.key} className="btn-sm" onClick={() => updateStatus(p.id, g.key)}
+                              style={{ background: "#f0ede9", color: "#666", fontSize: 11, padding: "4px 10px" }}>
+                              {statusEmoji[g.key]} {g.label}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </div>
-                  {p.notes && <div style={{ fontSize: 12, color: "#888", marginBottom: 10, lineHeight: 1.5 }}>{p.notes}</div>}
-                  <div style={{ display: "flex", gap: 6 }}>
-                    {statusGroups.filter(g => g.key !== group.key).map(g => (
-                      <button key={g.key} className="btn-sm" onClick={() => updateStatus(p.id, g.key)}
-                        style={{ background: "#f0ede9", color: "#666", fontSize: 11, padding: "4px 10px" }}>
-                        {statusEmoji[g.key]} {g.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         );
@@ -684,7 +874,19 @@ function ProgramsPage({ programs, setPrograms }) {
 }
 
 // ── PAGE: PROGRESS ───────────────────────────────────────────
-function ProgressPage({ habits, protein, waterLog, measurements, milesLog, challengeStart }) {
+function ProgressPage({ habits, habitList, protein, waterLog, measurements, setMeasurements, milesLog, challengeStart }) {
+  const [measInput, setMeasInput] = useState({ weight: "", bf: "" });
+  const [showMeasForm, setShowMeasForm] = useState(false);
+
+  const latestMeas = measurements.length > 0 ? measurements[measurements.length - 1] : null;
+  const addMeasurement = () => {
+    const w = parseFloat(measInput.weight), b = parseFloat(measInput.bf);
+    if (!w && !b) return;
+    setMeasurements(prev => [...prev, { date: todayKey(), weight: w || null, bf: b || null }]);
+    setMeasInput({ weight: "", bf: "" }); setShowMeasForm(false);
+  };
+  const weightPct = latestMeas?.weight ? Math.round((latestMeas.weight / WEIGHT_GOAL) * 100) : 0;
+  const bfPct = latestMeas?.bf ? Math.round((latestMeas.bf / BF_GOAL) * 100) : 0;
   const last14 = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - (13 - i));
     return d.toISOString().split("T")[0];
@@ -768,10 +970,66 @@ function ProgressPage({ habits, protein, waterLog, measurements, milesLog, chall
       <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 28, color: "#1a1a1a", marginBottom: 22 }}>Progress</div>
       <div className="dash-grid">
 
+        {/* BODY MEASUREMENTS */}
+        <div className="card span-3">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <CardLabel>Body Measurements</CardLabel>
+            <button className="btn-sm" onClick={() => setShowMeasForm(f => !f)}
+              style={{ background: showMeasForm ? "#1a1a1a" : "#f0ede9", color: showMeasForm ? "#fff" : "#1a1a1a", marginBottom: 14 }}>
+              {showMeasForm ? "Cancel" : "+ Log"}
+            </button>
+          </div>
+          {showMeasForm && (
+            <div style={{ marginBottom: 16, padding: 14, background: "#f9f7f5", borderRadius: 12, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", gap: 10 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, color: "#888", marginBottom: 5 }}>Weight (lbs)</div>
+                  <input className="ninput" type="number" placeholder="e.g. 215" value={measInput.weight} onChange={e => setMeasInput(p => ({ ...p, weight: e.target.value }))} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, color: "#888", marginBottom: 5 }}>Body Fat (%)</div>
+                  <input className="ninput" type="number" placeholder="e.g. 38" value={measInput.bf} onChange={e => setMeasInput(p => ({ ...p, bf: e.target.value }))} />
+                </div>
+              </div>
+              <button className="btn-sm" onClick={addMeasurement} style={{ background: "#1a1a1a", color: "#fff", padding: "10px", width: "100%", borderRadius: 10 }}>Save Entry</button>
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
+                <span style={{ fontWeight: 500, color: "#555" }}>⚖️ Weight</span>
+                <span style={{ fontWeight: 600, color: "#1a1a1a" }}>{latestMeas?.weight ? `${latestMeas.weight} lbs` : "—"}<span style={{ color: "#ccc", fontWeight: 400 }}> / {WEIGHT_GOAL}</span></span>
+              </div>
+              <ProgressBar pct={weightPct} color={latestMeas?.weight <= WEIGHT_GOAL ? "#4caf82" : "#1a1a1a"} />
+              <div style={{ fontSize: 11, color: "#aaa", marginTop: 4 }}>{latestMeas?.weight ? latestMeas.weight <= WEIGHT_GOAL ? "🎯 Goal reached!" : `${(latestMeas.weight - WEIGHT_GOAL).toFixed(1)} lbs above goal` : "Log your first entry"}</div>
+            </div>
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
+                <span style={{ fontWeight: 500, color: "#555" }}>📊 Body Fat</span>
+                <span style={{ fontWeight: 600, color: "#1a1a1a" }}>{latestMeas?.bf ? `${latestMeas.bf}%` : "—"}<span style={{ color: "#ccc", fontWeight: 400 }}> / {BF_GOAL}%</span></span>
+              </div>
+              <ProgressBar pct={bfPct} color={latestMeas?.bf <= BF_GOAL ? "#4caf82" : "#1a1a1a"} />
+              <div style={{ fontSize: 11, color: "#aaa", marginTop: 4 }}>{latestMeas?.bf ? latestMeas.bf <= BF_GOAL ? "🎯 Goal reached!" : `${(latestMeas.bf - BF_GOAL).toFixed(1)}% above goal` : "Log your first entry"}</div>
+            </div>
+          </div>
+          {measurements.length > 0 && (
+            <div style={{ borderTop: "1px solid #f0ede9", paddingTop: 12, marginTop: 16 }}>
+              <div style={{ fontSize: 11, color: "#b5a898", fontWeight: 600, letterSpacing: "0.07em", textTransform: "uppercase", marginBottom: 8 }}>History</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                {[...measurements].reverse().slice(0, 5).map((m, i) => (
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#888" }}>
+                    <span>{m.date}</span><span>{m.weight ? `${m.weight} lbs` : "—"} · {m.bf ? `${m.bf}%` : "—"}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* HABIT GRIDS */}
         <div className="card span-3">
           <CardLabel>Habit Calendar · Last 28 Days</CardLabel>
-          {HABITS.map(h => <HabitGrid key={h.id} habitId={h.id} habitLabel={h.label} icon={h.icon} />)}
+          {habitList.map(h => <HabitGrid key={h.id} habitId={h.id} habitLabel={h.label} icon={h.icon} />)}
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
             <div style={{ width: 12, height: 12, borderRadius: 2, background: "#1a1a1a" }} /><span style={{ fontSize: 11, color: "#aaa" }}>Done</span>
             <div style={{ width: 12, height: 12, borderRadius: 2, background: "#f0ede9", marginLeft: 8 }} /><span style={{ fontSize: 11, color: "#aaa" }}>Missed</span>
@@ -865,6 +1123,7 @@ function ProgressPage({ habits, protein, waterLog, measurements, milesLog, chall
 export default function App() {
   const [page, setPage] = useState("today");
   const [habits, setHabits] = useLocalStorage("habits_log", {});
+  const [habitList, setHabitList] = useLocalStorage("habit_list", DEFAULT_HABITS);
   const [workoutPlan, setWorkoutPlan] = useLocalStorage("workout_plan_v2", DEFAULT_SCHEDULE.map(d => ({ ...d })));
   const [workoutDone, setWorkoutDone] = useLocalStorage("workout_done", {});
   const [protein, setProtein] = useLocalStorage("protein_log", {});
@@ -874,15 +1133,16 @@ export default function App() {
   const [measurements, setMeasurements] = useLocalStorage("measurements", []);
   const [beautyLog, setBeautyLog] = useLocalStorage("beauty_log", {});
   const [beautyRoutines, setBeautyRoutines] = useLocalStorage("beauty_routines", DEFAULT_BEAUTY);
+  const [providers, setProviders] = useLocalStorage("providers", []);
   const [programs, setPrograms] = useLocalStorage("programs", []);
 
-  const shared = { habits, setHabits, protein, setProtein, waterLog, setWaterLog, milesLog, setMilesLog, challengeStart, measurements, setMeasurements, workoutPlan, setWorkoutPlan, workoutDone, setWorkoutDone, beautyLog, setBeautyLog, beautyRoutines, setBeautyRoutines, programs, setPrograms };
+  const shared = { habits, setHabits, habitList, setHabitList, protein, setProtein, waterLog, setWaterLog, milesLog, setMilesLog, challengeStart, measurements, setMeasurements, workoutPlan, setWorkoutPlan, workoutDone, setWorkoutDone, beautyLog, setBeautyLog, beautyRoutines, setBeautyRoutines, providers, setProviders, programs, setPrograms };
 
   return (
     <>
       <style>{globalCSS}</style>
       {page === "today" && <TodayPage {...shared} />}
-      {page === "fitness" && <FitnessPage {...shared} />}
+      {page === "fitness" && <FitnessPage workoutPlan={shared.workoutPlan} setWorkoutPlan={shared.setWorkoutPlan} workoutDone={shared.workoutDone} setWorkoutDone={shared.setWorkoutDone} />}
       {page === "beauty" && <BeautyPage {...shared} />}
       {page === "programs" && <ProgramsPage {...shared} />}
       {page === "progress" && <ProgressPage {...shared} />}
